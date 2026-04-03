@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="AirDraw — Write and draw in the air using hand gestures via your webcam. Powered by MediaPipe hand tracking.">
-    <title>AirDraw — Air Writing with Hand Gestures</title>
+    <meta name="description" content="AirDraw — Write in the air and create stunning two-hand patterns using hand gestures via webcam.">
+    <title>AirDraw — Air Writing & Pattern Mode</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,9 +14,7 @@
     <!-- Loading Overlay -->
     <div id="loading-overlay" class="loading-overlay">
         <div class="loader-content">
-            <div class="loader-ring">
-                <div></div><div></div><div></div><div></div>
-            </div>
+            <div class="loader-ring"><div></div><div></div><div></div><div></div></div>
             <h2>Initializing AirDraw</h2>
             <p id="loading-status">Loading hand tracking model…</p>
         </div>
@@ -24,7 +22,6 @@
 
     <!-- Main App -->
     <div class="app-wrapper">
-        <!-- Header -->
         <header class="app-header">
             <div class="logo">
                 <span class="logo-icon">✍️</span>
@@ -36,34 +33,28 @@
             </div>
         </header>
 
-        <!-- Main Content -->
         <main class="main-content">
-            <!-- Canvas Area -->
             <div class="canvas-area" id="canvas-area">
                 <video id="webcam" autoplay playsinline></video>
                 <canvas id="drawing-canvas"></canvas>
+                <canvas id="pattern-canvas"></canvas>
                 <canvas id="landmark-canvas"></canvas>
-
-                <!-- Cursor Indicator -->
                 <div class="cursor-indicator" id="cursor-indicator"></div>
 
-                <!-- Gesture Hint Overlay -->
+                <!-- 2D Gesture Hints -->
                 <div class="gesture-hints" id="gesture-hints">
-                    <div class="hint-card">
-                        <span class="hint-emoji">☝️</span>
-                        <span>Index finger → Draw</span>
-                    </div>
-                    <div class="hint-card">
-                        <span class="hint-emoji">✊</span>
-                        <span>Fist → Stop drawing</span>
-                    </div>
-                    <div class="hint-card">
-                        <span class="hint-emoji">✌️</span>
-                        <span>Two fingers → Clear</span>
-                    </div>
+                    <div class="hint-card"><span class="hint-emoji">☝️</span><span>Index finger → Draw</span></div>
+                    <div class="hint-card"><span class="hint-emoji">✊</span><span>Fist → Stop drawing</span></div>
+                    <div class="hint-card"><span class="hint-emoji">✌️</span><span>Two fingers → Clear</span></div>
                 </div>
 
-                <!-- No Camera Message -->
+                <!-- Pattern Mode Hints -->
+                <div class="gesture-hints hidden" id="gesture-hints-pattern">
+                    <div class="hint-card hint-glow"><span class="hint-emoji">🤲</span><span>Both hands → Create pattern</span></div>
+                    <div class="hint-card hint-glow"><span class="hint-emoji">🤏</span><span>Both pinch → Stamp pattern</span></div>
+                    <div class="hint-card hint-glow"><span class="hint-emoji">↔️</span><span>Move hands → Play with it!</span></div>
+                </div>
+
                 <div class="no-camera" id="no-camera" style="display:none;">
                     <span class="no-camera-icon">📷</span>
                     <h3>Camera access required</h3>
@@ -71,32 +62,28 @@
                 </div>
             </div>
 
-            <!-- Sidebar Controls -->
             <aside class="sidebar">
                 <!-- Mode Selector -->
                 <div class="panel mode-panel">
-                    <h3 class="panel-title">
-                        <span class="panel-icon">🎯</span> Mode
-                    </h3>
+                    <h3 class="panel-title"><span class="panel-icon">🎯</span> Mode</h3>
                     <div class="mode-selector">
                         <button class="mode-btn active" id="mode-draw" data-mode="draw">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"></path><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"></path><path d="M2 2l7.586 7.586"></path><circle cx="11" cy="11" r="2"></circle></svg>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>
                             Draw
                         </button>
                         <button class="mode-btn" id="mode-move" data-mode="move">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 2 12 5 15"></polyline><polyline points="9 5 12 2 15 5"></polyline><polyline points="15 19 12 22 9 19"></polyline><polyline points="19 9 22 12 19 15"></polyline><line x1="2" y1="12" x2="22" y2="12"></line><line x1="12" y1="2" x2="12" y2="22"></line></svg>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
                             Move
+                        </button>
+                        <button class="mode-btn mode-btn-pattern" id="mode-pattern" data-mode="pattern">
+                            ✨ Pattern
                         </button>
                     </div>
                 </div>
 
-                <!-- Drawing Tools -->
-                <div class="panel">
-                    <h3 class="panel-title">
-                        <span class="panel-icon">🎨</span> Drawing Tools
-                    </h3>
-
-                    <!-- Color Picker -->
+                <!-- Drawing Tools (2D only) -->
+                <div class="panel sidebar-2d" id="panel-drawing-tools">
+                    <h3 class="panel-title"><span class="panel-icon">🎨</span> Drawing Tools</h3>
                     <div class="control-group">
                         <label class="control-label">Brush Color</label>
                         <div class="color-palette" id="color-palette">
@@ -110,84 +97,72 @@
                             <button class="color-swatch" data-color="#ffffff" style="--swatch-color: #ffffff" title="White"></button>
                         </div>
                     </div>
-
-                    <!-- Stroke Size -->
                     <div class="control-group">
                         <label class="control-label">Brush Size: <span id="size-value">4</span>px</label>
                         <input type="range" id="stroke-size" class="slider" min="1" max="20" value="4">
                     </div>
-
-                    <!-- Smoothing -->
                     <div class="control-group">
                         <label class="control-label">Smoothing: <span id="smooth-value">5</span></label>
                         <input type="range" id="smoothing" class="slider" min="1" max="10" value="5">
                     </div>
                 </div>
 
+                <!-- Pattern Controls (Pattern mode only) -->
+                <div class="panel sidebar-pattern" id="panel-pattern-controls">
+                    <h3 class="panel-title"><span class="panel-icon">✨</span> Pattern Style</h3>
+                    <div class="pattern-selector" id="pattern-selector">
+                        <button class="pattern-btn active" data-pattern="web" title="Web — All fingertips connected">🕸️ Web</button>
+                        <button class="pattern-btn" data-pattern="strings" title="Strings — Finger-to-finger links">🎸 Strings</button>
+                        <button class="pattern-btn" data-pattern="energy" title="Energy — Particle flow between hands">⚡ Energy</button>
+                        <button class="pattern-btn" data-pattern="aurora" title="Aurora — Flowing wave ribbons">🌊 Aurora</button>
+                        <button class="pattern-btn" data-pattern="constellation" title="Constellation — Star map between hands">⭐ Stars</button>
+                        <button class="pattern-btn" data-pattern="cube" title="Cube — 3D Box manipulated by hands">🧊 Cube</button>
+                    </div>
+                    <div class="control-group" style="margin-top: 12px;">
+                        <label class="control-label">Trail Length: <span id="trail-value">30</span>%</label>
+                        <input type="range" id="trail-length" class="slider slider-pattern" min="0" max="80" value="30">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">Glow Intensity: <span id="glow-value">15</span></label>
+                        <input type="range" id="glow-intensity" class="slider slider-pattern" min="0" max="40" value="15">
+                    </div>
+                </div>
+
                 <!-- Actions -->
                 <div class="panel">
-                    <h3 class="panel-title">
-                        <span class="panel-icon">⚡</span> Actions
-                    </h3>
+                    <h3 class="panel-title"><span class="panel-icon">⚡</span> Actions</h3>
                     <div class="action-buttons">
-                        <button class="btn btn-undo" id="btn-undo" title="Undo last stroke">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
-                            Undo
-                        </button>
-                        <button class="btn btn-clear" id="btn-clear" title="Clear canvas">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                            Clear
-                        </button>
-                        <button class="btn btn-save" id="btn-save" title="Save as image">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                            Save
-                        </button>
-                        <button class="btn btn-toggle" id="btn-toggle-hints" title="Toggle gesture hints">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                            Hints
-                        </button>
+                        <button class="btn btn-undo" id="btn-undo" title="Undo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg> Undo</button>
+                        <button class="btn btn-clear" id="btn-clear" title="Clear"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Clear</button>
+                        <button class="btn btn-save" id="btn-save" title="Save"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Save</button>
+                        <button class="btn btn-toggle" id="btn-toggle-hints" title="Hints"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Hints</button>
                     </div>
                 </div>
 
                 <!-- Stats -->
                 <div class="panel panel-stats">
-                    <h3 class="panel-title">
-                        <span class="panel-icon">📊</span> Stats
-                    </h3>
+                    <h3 class="panel-title"><span class="panel-icon">📊</span> Stats</h3>
                     <div class="stats-grid">
-                        <div class="stat-item">
-                            <span class="stat-value" id="stat-strokes">0</span>
-                            <span class="stat-label">Strokes</span>
-                        </div>
-                        <div class="stat-item">
-                            <span class="stat-value" id="stat-fps">0</span>
-                            <span class="stat-label">FPS</span>
-                        </div>
+                        <div class="stat-item"><span class="stat-value" id="stat-strokes">0</span><span class="stat-label" id="stat-strokes-label">Strokes</span></div>
+                        <div class="stat-item"><span class="stat-value" id="stat-fps">0</span><span class="stat-label">FPS</span></div>
                     </div>
                 </div>
 
-                <!-- Mode Toggle -->
+                <!-- Toggles -->
                 <div class="panel">
                     <div class="toggle-group">
                         <label class="toggle-label">Show Landmarks</label>
-                        <label class="toggle-switch">
-                            <input type="checkbox" id="toggle-landmarks" checked>
-                            <span class="toggle-slider"></span>
-                        </label>
+                        <label class="toggle-switch"><input type="checkbox" id="toggle-landmarks" checked><span class="toggle-slider"></span></label>
                     </div>
                     <div class="toggle-group">
                         <label class="toggle-label">Mirror Mode</label>
-                        <label class="toggle-switch">
-                            <input type="checkbox" id="toggle-mirror" checked>
-                            <span class="toggle-slider"></span>
-                        </label>
+                        <label class="toggle-switch"><input type="checkbox" id="toggle-mirror" checked><span class="toggle-slider"></span></label>
                     </div>
                 </div>
             </aside>
         </main>
     </div>
 
-    <!-- Toast Notification -->
     <div class="toast" id="toast"></div>
 
     <!-- MediaPipe Dependencies -->
@@ -195,7 +170,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
 
-    <!-- App Script -->
     <script src="script.js"></script>
 </body>
 </html>
